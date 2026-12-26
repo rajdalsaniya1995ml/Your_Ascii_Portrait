@@ -4,6 +4,24 @@ import Message from './components/Message';
 import PortraitView from './components/PortraitView';
 import { PortraitSettings } from './lib/asciiTypes';
 
+const CALIBRATION_KEY = 'your-ascii-portrait:calibration:v1';
+
+function loadPortraitSettings(): PortraitSettings {
+  const defaults: PortraitSettings = {
+    face: { x: 0.5, y: 0.42, w: 0.18, h: 0.28 },
+    wind: { x: 1, y: -0.2 },
+  };
+
+  try {
+    const saved = localStorage.getItem(CALIBRATION_KEY);
+    if (!saved) return defaults;
+    const parsed = JSON.parse(saved) as Partial<PortraitSettings>;
+    return { ...defaults, ...parsed };
+  } catch {
+    return defaults;
+  }
+}
+
 type Scene = 'welcome' | 'message' | 'portrait';
 
 /**
@@ -13,11 +31,8 @@ type Scene = 'welcome' | 'message' | 'portrait';
  */
 export default function App() {
   const [scene, setScene] = useState<Scene>('welcome');
-  const [settings] = useState<PortraitSettings>({
-    // sensible defaults; "Calibrate eyes" fine-tunes blinking and eye-tracking
-    face: { x: 0.5, y: 0.42, w: 0.18, h: 0.28 },
-    wind: { x: 1, y: -0.2 },
-  });
+  // Keep a successful eye/face calibration across reloads on this device.
+  const [settings] = useState<PortraitSettings>(loadPortraitSettings);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
