@@ -88,7 +88,8 @@ export class AsciiEngine {
 
   private mouse = { x: 0, y: 0, sx: 0, sy: 0, active: false, presence: 0 };
   private gaze = { x: 0, y: 0 };
-  private ripples: { x: number; y: number; t: number }[] = [];
+  private ripples: { x: number; y: number; t: number; strength: number }[] = [];
+  private lastTrail = { x: 0, y: 0, t: -10 }; 
   private dust: Mote[] = Array.from({ length: 90 }, () => ({
     x: Math.random(),
     y: Math.random(),
@@ -628,14 +629,6 @@ export class AsciiEngine {
     const R = this.mouseRadius / zoom;
     const pres = this.mouse.presence;
 
-    if (pres > 0.01) {
-      const spot = ctx.createRadialGradient(mx, my, 0, mx, my, R * 1.3);
-      spot.addColorStop(0, `rgba(255,255,255,${0.12 * pres})`);
-      spot.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = spot;
-      ctx.fillRect(mx - R * 1.3, my - R * 1.3, R * 2.6, R * 2.6);
-    }
-
     // Eyes follow the cursor (or wander when idle).
     const eyeMidX = this.offsetX + (this.eyes.length ? this.eyes.reduce((s, e) => s + e.cx, 0) / this.eyes.length : 0) * this.cellW;
     const eyeMidY = this.offsetY + (this.eyes.length ? this.eyes[0].cy : 0) * this.cellH;
@@ -656,7 +649,7 @@ export class AsciiEngine {
     for (let i = this.ripples.length - 1; i >= 0; i--) if (t - this.ripples[i].t > 2.5) this.ripples.splice(i, 1);
     const rippleWorld = this.ripples.map((rp) => {
       const [x, y] = toWorld(rp.x, rp.y);
-      return { x, y, age: t - rp.t };
+      return { x, y, age: t - rp.t, strength: rp.strength };
     });
 
     ctx.font = `bold ${this.cellH * 1.1}px ${FONT}`;
@@ -754,9 +747,10 @@ export class AsciiEngine {
         const band = 1 - Math.abs(rd - radius) / 50;
         if (band > 0) {
           const k = band * band * (1 - rp.age / 2.5);
-          x += (rdx / (rd || 1)) * k * 10;
-          y += (rdy / (rd || 1)) * k * 10;
-          glow = Math.max(glow, k);
+          const force = k * rp.strength;
+          x += (rdx / (rd || 1)) * force * 8;
+          y += (rdy / (rd || 1)) * force * 8;
+          glow = Math.max(glow, force * 0.85);
         }
       }
 
@@ -779,6 +773,27 @@ export class AsciiEngine {
       ctx.fillText(glowing[i] as string, glowing[i + 1] as number, glowing[i + 2] as number);
     }
     ctx.globalAlpha = 1;
+
+    // Draw the cursor light above the ASCII glyphs so it remains visible on
+    // the portrait itself, not just in the empty background behind it.
+    if (pres > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const spotlightRadius = R * 0.92;
+      const spotlight = ctx.createRadialGradient(mx, my, 0, mx, my, spotlightRadius);
+      spotlight.addColorStop(0, `rgba(255, 239, 204, ${0.19 * pres})`);
+      spotlight.addColorStop(0.42, `rgba(155, 213, 225, ${0.075 * pres})`);
+      spotlight.addColorStop(1, 'rgba(155, 213, 225, 0)');
+      ctx.fillStyle = spotlight;
+      ctx.fillRect(mx - spotlightRadius, my - spotlightRadius, spotlightRadius * 2, spotlightRadius * 2);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = `rgba(221, 193, 133, ${0.2 * pres})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(mx, my, 11 + Math.sin(t * 3.2) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (this.debug) {
       ctx.globalAlpha = 0.4;
@@ -885,9 +900,19 @@ export class AsciiEngine {
 
   // ---------- interaction ----------
   setMouse(x: number, y: number) {
+    const now = this.heldTime / 1000;
     if (!this.mouse.active && this.mouse.presence < 0.05) {
       this.mouse.sx = x;
       this.mouse.sy = y;
+      this.lastTrail = { x, y, t: now };
+    } else {
+      const travelled = Math.hypot(x - this.lastTrail.x, y - this.lastTrail.y);
+      // Leave a restrained sequence of expanding rings as the pointer moves.
+      if (travelled > 34 && now - this.lastTrail.t > 0.13) {
+        this.ripples.push({ x, y, t: now, strength: 0.34 });
+        if (this.ripples.length > 9) this.ripples.shift();
+        this.lastTrail = { x, y, t: now };
+      }
     }
     this.mouse.x = x;
     this.mouse.y = y;
@@ -900,7 +925,12 @@ export class AsciiEngine {
 
   click(x: number, y: number) {
     this.setMouse(x, y);
-    this.ripples.push({ x, y, t: this.heldTime / 1000 });
+    this.ripples.push({ x, y, t: this.heldTime / 1000, strength: 1 });
+    if (this.ripples.length > 9) this.ripples.shift();
+  }
+
+  hasEyeCalibration() {
+    return (this.settings.eyes?.length ?? 0) === 2;
   }
 
   /** Calibration: screen point -> photo fraction, camera is still during set-up. */
