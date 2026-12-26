@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Welcome from './components/Welcome';
 import Message from './components/Message';
 import PortraitView from './components/PortraitView';
+import EndNote from './components/EndNote';
 import { PortraitSettings } from './lib/asciiTypes';
 
 const CALIBRATION_KEY = 'your-ascii-portrait:calibration:v1';
@@ -22,7 +23,7 @@ function loadPortraitSettings(): PortraitSettings {
   }
 }
 
-type Scene = 'welcome' | 'message' | 'portrait';
+type Scene = 'welcome' | 'message' | 'portrait' | 'end';
 
 /**
  * Flow: welcome -> message -> her living ASCII portrait.
@@ -38,7 +39,8 @@ export default function App() {
     <div className="fixed inset-0 overflow-hidden bg-ink">
       {scene === 'welcome' && <Welcome onOpen={() => setScene('message')} />}
       {scene === 'message' && <Message onContinue={() => setScene('portrait')} />}
-      {scene === 'portrait' && <PortraitView initialSettings={settings} />}
+      {scene === 'portrait' && <PortraitView initialSettings={settings} onFinish={() => setScene('end')} />}
+      {scene === 'end' && <EndNote onReplay={() => setScene('portrait')} />}
     </div>
   );
 }
