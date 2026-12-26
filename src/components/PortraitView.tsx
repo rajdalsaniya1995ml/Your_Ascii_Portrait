@@ -93,13 +93,26 @@ export default function PortraitView({ initialSettings }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pointerMove = (e: React.PointerEvent) => engineRef.current?.setMouse(e.clientX, e.clientY);
+  const canvasPoint = (e: React.PointerEvent): [number, number] => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return [e.clientX, e.clientY];
+    // The engine's stage is measured in CSS pixels, so use canvas-local CSS
+    // coordinates rather than viewport coordinates (important in fullscreen
+    // and when the canvas is not positioned exactly at 0,0).
+    return [e.clientX - rect.left, e.clientY - rect.top];
+  };
+
+  const pointerMove = (e: React.PointerEvent) => {
+    const [x, y] = canvasPoint(e);
+    engineRef.current?.setMouse(x, y);
+  };
   const pointerLeave = () => engineRef.current?.mouseLeft();
   const pointerDown = (e: React.PointerEvent) => {
     const engine = engineRef.current;
     if (!engine) return;
+    const [x, y] = canvasPoint(e);
     if (calib?.active && !calib.message.startsWith('done')) {
-      const result = engine.calibClick(e.clientX, e.clientY);
+      const result = engine.calibClick(x, y);
       if (result === 'done') {
         // Store only normalized calibration coordinates, never the photograph.
         // This lets the portrait reopen with the same eye and face settings.
@@ -115,7 +128,7 @@ export default function PortraitView({ initialSettings }: Props) {
       }
       return;
     }
-    engine.click(e.clientX, e.clientY);
+    engine.click(x, y);
   };
 
   const startCalib = () => {
@@ -203,12 +216,10 @@ export default function PortraitView({ initialSettings }: Props) {
   const calibDone = calib?.message === 'done';
 
   return (
-    <div ref={wrapRef} className="scene active bg-ink">
+    <div ref={wrapRef} className="scene active bg-ink" onPointerMove={pointerMove} onPointerLeave={pointerLeave}>
       <canvas
         ref={canvasRef}
         id="portrait-canvas"
-        onPointerMove={pointerMove}
-        onPointerLeave={pointerLeave}
         onPointerDown={pointerDown}
       />
 
@@ -340,7 +351,9 @@ export default function PortraitView({ initialSettings }: Props) {
       {/* first-time hint */}
       {ready && !calib && (
         <p className="pointer-events-none absolute inset-x-0 bottom-20 z-0 text-center text-[11px] uppercase tracking-[0.25em] text-neutral-700">
-          Move your cursor · click for ripples
+          {engineRef.current?.hasEyeCalibration()
+            ? 'Move your cursor · eyes follow your gaze · click for ripples'
+            : 'Move your cursor for light & ripples · calibrate eyes for gaze tracking'}
         </p>
       )}
     </div>
