@@ -1,61 +1,162 @@
 /**
- * Records the live portrait canvas as a looping WebM video.
- * Falls back gracefully when the browser cannot encode WebM.
+ * Records the live portrait as a 1920x1080 WebM video.
+ * The visible portrait canvas is copied proportionally to a dedicated export
+ * canvas so the encoded video's intrinsic dimensions are always correct.
  */
 export interface RecordResult {
   ok: boolean;
   reason?: string;
   blob?: Blob;
+  width?: number;
+  height?: number;
+  fps?: number;
+  seconds?: number;
 }
 
 const WIDTH = 1920;
 const HEIGHT = 1080;
 const FPS = 30;
 const SECONDS = 8;
-
-export function canRecordWebM(): boolean {
-  return typeof MediaRecorder !== 'undefined' && !!findMimeType();
-}
+const BITRATE = 8_000_000;
 
 function findMimeType(): string | undefined {
-  const candidates = [
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+    return undefined;
+  }
+
+  return [
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
-  ];
-  return candidates.find((m) => MediaRecorder.isTypeSupported(m));
+  ].find((type) => MediaRecorder.isTypeSupported(type));
 }
 
-/**
- * Records ~8 seconds off the canvas at 1920x1080 / 30fps. The animation itself
- * loops continuously (breathing, blinking, wind all keep running), so any
- * 8-second slice plays back as a seamless-ish loop.
- */
-export function recordCanvas(canvas: HTMLCanvasElement, seconds = SECONDS): Promise<RecordResult> {
+export function canRecordWebM(): boolean {
+  return typeof HTMLCanvasElement !== 'undefined'
+    && typeof HTMLCanvasElement.prototype.captureStream === 'function'
+    && typeof MediaRecorder !== 'undefined'
+    && !!findMimeType();
+}
+
+function drawContain(source: HTMLCanvasElement, target: HTMLCanvasElement) {
+  const context = target.getContext('2d');
+  if (!context) throw new Error('Could not initialize the video export canvas.');
+
+  context.fillStyle = '#050505';
+  context.fillRect(0, 0, target.width, target.height);
+
+  const scale = Math.min(target.width / source.width, target.height / source.height);
+  const width = source.width * scale;
+  const height = source.height * scale;
+  const x = (target.width - width) / 2;
+  const y = (target.height - height) / 2;
+
+  context.drawImage(source, x, y, width, height);
+}
+
+/** Records a live canvas while preserving its aspect ratio in a 1080p frame. */
+export function recordCanvas(
+  sourceCanvas: HTMLCanvasElement,
+  seconds = SECONDS,
+): Promise<RecordResult> {
   return new Promise((resolve) => {
-    if (!canRecordWebM()) {
-      resolve({ ok: false, reason: 'This browser cannot encode WebM video. A high-resolution PNG has been saved instead.' });
+    const mimeType = findMimeType();
+    if (!canRecordWebM() || !mimeType) {
+      resolve({
+        ok: false,
+        reason: 'This browser cannot record WebM video. Please use a supported desktop browser or save the PNG image instead.',
+      });
       return;
     }
-    const mimeType = findMimeType()!;
-    const stream = canvas.captureStream(FPS);
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 });
+
+    if (!sourceCanvas.width || !sourceCanvas.height) {
+      resolve({ ok: false, reason: 'The portrait is not ready to export yet.' });
+      return;
+    }
+
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = WIDTH;
+    exportCanvas.height = HEIGHT;
+
+    let stream: MediaStream | null = null;
+    let recorder: MediaRecorder | null = null;
+    let animationFrame = 0;
+    let timeoutId = 0;
+    let settled = false;
     const chunks: Blob[] = [];
-    recorder.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
+
+    const cleanup = () => {
+      cancelAnimationFrame(animationFrame);
+      window.clearTimeout(timeoutId);
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
     };
-    recorder.onerror = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      resolve({ ok: false, reason: 'Video recording failed unexpectedly. A PNG has been saved instead.' });
+
+    const finish = (result: RecordResult) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(result);
     };
-    recorder.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      resolve({ ok: true, blob: new Blob(chunks, { type: mimeType }) });
-    };
-    recorder.start(250);
-    window.setTimeout(() => {
-      if (recorder.state !== 'inactive') recorder.stop();
-    }, seconds * 1000);
+
+    try {
+      drawContain(sourceCanvas, exportCanvas);
+      const context = exportCanvas.getContext('2d');
+      if (!context) throw new Error('Could not initialize the video export canvas.');
+
+      const renderExportFrame = () => {
+        drawContain(sourceCanvas, exportCanvas);
+        animationFrame = requestAnimationFrame(renderExportFrame);
+      };
+
+      stream = exportCanvas.captureStream(FPS);
+      recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: BITRATE,
+      });
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+
+      recorder.onerror = () => {
+        finish({ ok: false, reason: 'Video recording failed. Please try again or save the PNG image.' });
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: mimeType });
+        if (!blob.size) {
+          finish({ ok: false, reason: 'The browser produced an empty video. Please try again or save the PNG image.' });
+          return;
+        }
+        finish({
+          ok: true,
+          blob,
+          width: WIDTH,
+          height: HEIGHT,
+          fps: FPS,
+          seconds,
+        });
+      };
+
+      renderExportFrame();
+      recorder.start(250);
+      timeoutId = window.setTimeout(() => {
+        if (recorder && recorder.state !== 'inactive') {
+          try {
+            recorder.requestData();
+            recorder.stop();
+          } catch {
+            finish({ ok: false, reason: 'Could not finish video recording. Please try again.' });
+          }
+        }
+      }, Math.max(1, seconds) * 1000);
+    } catch (error) {
+      finish({
+        ok: false,
+        reason: error instanceof Error ? error.message : 'Could not start video recording.',
+      });
+    }
   });
 }
 
