@@ -11,44 +11,48 @@ const PARAGRAPHS = [
 
 const CHARS_PER_TICK = 2;
 const TICK_MS = 26;
+const TOTAL_CHARS = PARAGRAPHS.reduce((sum, paragraph) => sum + paragraph.length, 0);
 
 interface Props {
   onContinue: () => void;
 }
 
 export default function Message({ onContinue }: Props) {
-  const [shown, setShown] = useState(0);
-  const done = shown >= PARAGRAPHS.length;
-  const total = PARAGRAPHS.reduce((s, p) => s + p.length, 0);
+  const [revealedChars, setRevealedChars] = useState(0);
   const [skip, setSkip] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const done = skip || revealedChars >= TOTAL_CHARS;
 
   useEffect(() => {
-    if (skip) {
-      setShown(PARAGRAPHS.length);
-      return;
-    }
-    if (shown >= PARAGRAPHS.length) return;
-    const id = window.setInterval(() => setShown((s) => s + 1), TICK_MS);
+    if (done) return;
+
+    const id = window.setInterval(() => {
+      setRevealedChars((current) => Math.min(TOTAL_CHARS, current + CHARS_PER_TICK));
+    }, TICK_MS);
+
     return () => window.clearInterval(id);
-  }, [shown, skip]);
+  }, [done]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [shown]);
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'auto' });
+  }, [revealedChars]);
 
-  // distribute revealed characters across paragraphs
-  let budget = shown * CHARS_PER_TICK;
-  if (skip || shown >= PARAGRAPHS.length) budget = total;
+  let offset = 0;
+  const rendered = PARAGRAPHS.map((paragraph) => {
+    const start = offset;
+    const end = start + paragraph.length;
+    offset = end;
 
-  let clickReady = false;
-  const rendered = PARAGRAPHS.map((text, pi) => {
-    if (clickReady) return { text, active: false, full: true };
-    const start = PARAGRAPHS.slice(0, pi).reduce((s, p) => s + p.length, 0);
-    if (budget >= start + text.length) return { text, active: false, full: true };
-    clickReady = true;
-    const visible = Math.max(0, budget - start);
-    return { text: text.slice(0, visible), active: true, full: false };
+    const visibleChars = skip
+      ? paragraph.length
+      : Math.max(0, Math.min(paragraph.length, revealedChars - start));
+    const full = visibleChars === paragraph.length;
+
+    return {
+      text: paragraph.slice(0, visibleChars),
+      visible: visibleChars > 0,
+      full,
+    };
   });
 
   return (
@@ -66,12 +70,13 @@ export default function Message({ onContinue }: Props) {
         <div className="gold-rule rise my-7 w-28" style={{ animationDelay: '0.2s' }} />
 
         <div className="space-y-7 font-serif text-xl leading-[1.65] text-neutral-300 sm:text-2xl">
-          {rendered.map((p, i) => (
-            <p key={i} className={p.full ? '' : 'caret'}>
-              {p.text}
-              {!p.full && <span className="sr-only"> </span>}
-            </p>
-          ))}
+          {rendered.map((paragraph, index) =>
+            paragraph.visible ? (
+              <p key={index} className={!paragraph.full ? 'caret' : ''}>
+                {paragraph.text}
+              </p>
+            ) : null,
+          )}
         </div>
 
         <div
@@ -79,8 +84,8 @@ export default function Message({ onContinue }: Props) {
         >
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               onContinue();
             }}
             className="group inline-flex items-center gap-3 font-serif text-xl italic text-champagne-200 transition-colors duration-300 hover:text-champagne-100"
