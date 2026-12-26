@@ -31,9 +31,10 @@ const PALETTES: { id: PaletteId; label: string }[] = [
 
 interface Props {
   initialSettings: PortraitSettings;
+  onFinish: () => void;
 }
 
-export default function PortraitView({ initialSettings }: Props) {
+export default function PortraitView({ initialSettings, onFinish }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<AsciiEngine | null>(null);
@@ -238,7 +239,18 @@ export default function PortraitView({ initialSettings }: Props) {
         onPointerDown={pointerDown}
       />
 
-      {/* calibrate entry */}
+    {/* quiet closing action */}
+      <div className="absolute left-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:left-6 sm:top-6">
+        <button
+          type="button"
+          onClick={onFinish}
+          className="min-h-10 rounded-full border border-white/10 bg-black/55 px-4 py-2 font-serif text-sm italic text-champagne-200/90 backdrop-blur transition hover:border-champagne-300/40 hover:text-champagne-100"
+        >
+          Finish
+        </button>
+      </div>
+
+     {/* calibrate entry */}
       <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:right-6 sm:top-6">
         <button
           type="button"
@@ -367,7 +379,8 @@ export default function PortraitView({ initialSettings }: Props) {
       {ready && !calib && (
         <p className="pointer-events-none absolute inset-x-0 bottom-20 z-0 text-center text-[11px] uppercase tracking-[0.25em] text-neutral-700">
           {engineRef.current?.hasEyeCalibration()
-           }
+            ? 'Move your cursor · eyes follow your gaze · click for ripples'
+            : 'Move your cursor for light & ripples · calibrate eyes for gaze tracking'}
         </p>
       )}
     </div>
