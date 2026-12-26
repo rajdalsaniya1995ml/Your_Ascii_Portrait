@@ -97,11 +97,15 @@ export default function PortraitView({ initialSettings }: Props) {
       resizeTimer = window.setTimeout(() => engine.build(), 180);
     };
     window.addEventListener('resize', debounced);
+    window.addEventListener('orientationchange', debounced);
+    window.visualViewport?.addEventListener('resize', debounced);
     const onFsChange = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onFsChange);
 
     return () => {
       window.removeEventListener('resize', debounced);
+      window.removeEventListener('orientationchange', debounced);
+      window.visualViewport?.removeEventListener('resize', debounced);
       window.removeEventListener('pointermove', handleWindowPointerMove);
       window.removeEventListener('pointerleave', handleWindowPointerLeave);
       document.removeEventListener('fullscreenchange', onFsChange);
@@ -235,19 +239,19 @@ export default function PortraitView({ initialSettings }: Props) {
       />
 
       {/* calibrate entry */}
-      <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6">
+      <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:right-6 sm:top-6">
         <button
           type="button"
           onClick={startCalib}
-          className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-4 py-2 text-[11px] uppercase tracking-[0.2em] text-neutral-400 backdrop-blur transition hover:border-champagne-300/40 hover:text-champagne-100"
+          className="pointer-events-auto flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-neutral-300 backdrop-blur transition hover:border-champagne-300/40 hover:text-champagne-100 sm:px-4 sm:text-[11px] sm:tracking-[0.2em]"
         >
           <Crosshair size={13} /> Calibrate eyes
         </button>
       </div>
 
       {/* bottom controls */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center p-4 sm:p-6">
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/10 bg-black/50 p-1.5 backdrop-blur-md">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center px-2 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:p-6">
+        <div className="pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center justify-center gap-0.5 rounded-full border border-white/10 bg-black/60 p-1 backdrop-blur-md sm:gap-1.5 sm:p-1.5">
           <IconButton label={paused ? 'Resume animation' : 'Pause animation'} onClick={togglePause}>
             {paused ? <Play size={15} /> : <Pause size={15} />}
           </IconButton>
@@ -363,7 +367,8 @@ export default function PortraitView({ initialSettings }: Props) {
       {ready && !calib && (
         <p className="pointer-events-none absolute inset-x-0 bottom-20 z-0 text-center text-[11px] uppercase tracking-[0.25em] text-neutral-700">
           {engineRef.current?.hasEyeCalibration()
-           }
+            ? 'Move your cursor · eyes follow your gaze · click for ripples'
+            : 'Move your cursor for light & ripples · calibrate eyes for gaze tracking'}
         </p>
       )}
     </div>
