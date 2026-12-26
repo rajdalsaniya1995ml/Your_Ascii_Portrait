@@ -28,6 +28,8 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const viewportHeight = () => window.visualViewport?.height ?? window.innerHeight;
+
 const hash = (a: number, b: number, c = 0) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
@@ -171,7 +173,7 @@ export class AsciiEngine {
     if (!image) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = window.innerWidth;
-    const H = window.innerHeight;
+    const H = viewportHeight();
     this.canvas.width = W * dpr;
     this.canvas.height = H * dpr;
     this.canvas.style.width = `${W}px`;
@@ -578,7 +580,7 @@ export class AsciiEngine {
     this.previousDrawTime = now;
     const gazeEase = 1 - Math.exp(-deltaSeconds * 10);
     const W = window.innerWidth;
-    const H = window.innerHeight;
+    const H = viewportHeight();
     const motion = this.calib && !this.calib.done ? 0 : this.reduced ? 0.2 : 1;
     const S = this.stage;
     this.onFrame?.(t);
@@ -1042,7 +1044,7 @@ export class AsciiEngine {
 
   /** Export the current frame at a chosen size (PNG). */
   exportPNG(maxW = 1920): string {
-    const dpr = this.canvas.width / window.innerWidth;
+    const dpr = this.canvas.width / Math.max(1, Number.parseFloat(this.canvas.style.width) || window.innerWidth);
     const out = document.createElement('canvas');
     const w = Math.round(this.stage.w * dpr);
     const h = Math.round(this.stage.h * dpr);
