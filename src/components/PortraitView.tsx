@@ -74,6 +74,23 @@ export default function PortraitView({ initialSettings }: Props) {
       showToast('The portrait photo (public/portrait.jpg) could not be loaded. Add it to the project and reload.', 12000);
     image.src = PORTRAIT_SRC;
 
+    // Listen at window level so pointer tracking continues over the UI overlays
+    // (calibration button, palette dots and bottom controls), not only over the
+    // canvas/wrapper event target.
+    const handleWindowPointerMove = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const inside = event.clientX >= rect.left && event.clientX <= rect.right &&
+        event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (!inside) {
+        engine.mouseLeft();
+        return;
+      }
+      engine.setMouse(event.clientX - rect.left, event.clientY - rect.top);
+    };
+    const handleWindowPointerLeave = () => engine.mouseLeft();
+    window.addEventListener('pointermove', handleWindowPointerMove, { passive: true });
+    window.addEventListener('pointerleave', handleWindowPointerLeave);
+
     let resizeTimer = 0;
     const debounced = () => {
       window.clearTimeout(resizeTimer);
@@ -85,6 +102,8 @@ export default function PortraitView({ initialSettings }: Props) {
 
     return () => {
       window.removeEventListener('resize', debounced);
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerleave', handleWindowPointerLeave);
       document.removeEventListener('fullscreenchange', onFsChange);
       window.clearTimeout(resizeTimer);
       engine.destroy();
@@ -96,17 +115,9 @@ export default function PortraitView({ initialSettings }: Props) {
   const canvasPoint = (e: React.PointerEvent): [number, number] => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return [e.clientX, e.clientY];
-    // The engine's stage is measured in CSS pixels, so use canvas-local CSS
-    // coordinates rather than viewport coordinates (important in fullscreen
-    // and when the canvas is not positioned exactly at 0,0).
     return [e.clientX - rect.left, e.clientY - rect.top];
   };
 
-  const pointerMove = (e: React.PointerEvent) => {
-    const [x, y] = canvasPoint(e);
-    engineRef.current?.setMouse(x, y);
-  };
-  const pointerLeave = () => engineRef.current?.mouseLeft();
   const pointerDown = (e: React.PointerEvent) => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -216,7 +227,7 @@ export default function PortraitView({ initialSettings }: Props) {
   const calibDone = calib?.message === 'done';
 
   return (
-    <div ref={wrapRef} className="scene active bg-ink" onPointerMove={pointerMove} onPointerLeave={pointerLeave}>
+    <div ref={wrapRef} className="scene active bg-ink">
       <canvas
         ref={canvasRef}
         id="portrait-canvas"
@@ -352,7 +363,8 @@ export default function PortraitView({ initialSettings }: Props) {
       {ready && !calib && (
         <p className="pointer-events-none absolute inset-x-0 bottom-20 z-0 text-center text-[11px] uppercase tracking-[0.25em] text-neutral-700">
           {engineRef.current?.hasEyeCalibration()
-          }
+            ? 'Move your cursor · eyes follow your gaze · click for ripples'
+            : 'Move your cursor for light & ripples · calibrate eyes for gaze tracking'}
         </p>
       )}
     </div>
