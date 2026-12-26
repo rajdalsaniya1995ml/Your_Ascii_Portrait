@@ -363,8 +363,7 @@ export default function PortraitView({ initialSettings }: Props) {
       {ready && !calib && (
         <p className="pointer-events-none absolute inset-x-0 bottom-20 z-0 text-center text-[11px] uppercase tracking-[0.25em] text-neutral-700">
           {engineRef.current?.hasEyeCalibration()
-            ? 'Move your cursor · eyes follow your gaze · click for ripples'
-            : 'Move your cursor for light & ripples · calibrate eyes for gaze tracking'}
+           }
         </p>
       )}
     </div>
