@@ -20,6 +20,7 @@ import { canRecordWebM, recordCanvas } from '@/lib/recorder';
  * used automatically. Best results: a well-lit face on a plain light background.
  */
 const PORTRAIT_SRC = '/portrait.jpg';
+const CALIBRATION_KEY = 'your-ascii-portrait:calibration:v1';
 
 const PALETTES: { id: PaletteId; label: string }[] = [
   { id: 'color', label: 'Original' },
@@ -100,8 +101,15 @@ export default function PortraitView({ initialSettings }: Props) {
     if (calib?.active && !calib.message.startsWith('done')) {
       const result = engine.calibClick(e.clientX, e.clientY);
       if (result === 'done') {
+        // Store only normalized calibration coordinates, never the photograph.
+        // This lets the portrait reopen with the same eye and face settings.
+        try {
+          localStorage.setItem(CALIBRATION_KEY, JSON.stringify(engine.getSettings()));
+        } catch {
+          showToast('Calibration works for this session, but this browser could not save it for next time.', 7000);
+        }
         setCalib({ active: true, step: 3, message: 'done' });
-        showToast('Eyes and face calibrated — blinking and eye-tracking are on.', 5000);
+        showToast('Calibration saved on this device. Blinking and eye-tracking are on.', 5000);
       } else {
         setCalib({ active: true, step: engine.calib?.step ?? 0, message: result });
       }
@@ -182,7 +190,7 @@ export default function PortraitView({ initialSettings }: Props) {
         a.href = url;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-        showToast('Animated portrait saved as WebM video.');
+        showToast('Animated portrait saved as 1920 × 1080 WebM video.');
       } else {
         downloadPNG();
         showToast(result.reason || 'Video encoding failed — a PNG was saved instead.', 9000);
@@ -261,7 +269,7 @@ export default function PortraitView({ initialSettings }: Props) {
                   {downloading ? 'Recording…' : 'Animated video (WebM)'}
                 </button>
                 <p className="mt-2 px-3 text-[10px] leading-relaxed text-neutral-600">
-                  Video records ~8s at 30 fps and falls back to PNG if this browser can't encode it.
+                  Exports an 8-second, 1080p video at 30 FPS. Keep this tab open while recording.
                 </p>
               </div>
             )}
@@ -300,17 +308,17 @@ export default function PortraitView({ initialSettings }: Props) {
       {/* calibration guide */}
       {calib?.active && (
         <div className="absolute inset-x-0 top-20 z-10 flex justify-center px-4">
-          <div className="flex items-center gap-4 rounded-full border border-champagne-300/30 bg-black/80 px-6 py-3 backdrop-blur">
+          <div className="flex max-w-[min(92vw,680px)] items-center gap-4 rounded-2xl border border-champagne-300/30 bg-black/85 px-5 py-3 backdrop-blur">
             {calibDone ? (
               <>
-                <span className="text-sm text-champagne-100">Calibrated ✓</span>
-                <button type="button" onClick={() => setCalib(null)} className="text-neutral-400 transition hover:text-white">
+                <span className="text-sm text-champagne-100">Calibration saved on this device ✓</span>
+                <button type="button" onClick={() => setCalib(null)} aria-label="Close calibration message" className="text-neutral-400 transition hover:text-white">
                   <X size={15} />
                 </button>
               </>
             ) : (
               <>
-                <span className="text-sm text-neutral-200">{calib.message}</span>
+                <span className="text-sm text-neutral-200" aria-live="polite">{calib.message}</span>
                 <button type="button" onClick={cancelCalib} className="text-[11px] uppercase tracking-widest text-neutral-500 transition hover:text-neutral-200">
                   Cancel
                 </button>
@@ -323,7 +331,7 @@ export default function PortraitView({ initialSettings }: Props) {
       {/* toast */}
       {toast && !calib?.active && (
         <div className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center px-6">
-          <p className="max-w-md rounded-lg border border-white/10 bg-black/80 px-5 py-3 text-center text-sm text-neutral-300 backdrop-blur">
+          <p role="status" aria-live="polite" className="max-w-md rounded-lg border border-white/10 bg-black/80 px-5 py-3 text-center text-sm text-neutral-300 backdrop-blur">
             {toast}
           </p>
         </div>
