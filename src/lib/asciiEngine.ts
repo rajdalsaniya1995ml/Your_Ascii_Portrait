@@ -1,8 +1,11 @@
 /*
  * Animated ASCII Portrait engine.
- * Ported from the MIT-licensed project https://github.com/pranjal-samaiya/animated-ASCII-portrait
- * (original project by @aiwithaarzoo: https://github.com/aiwithaarzoo/animated-ASCII-portrait).
- * Refactored into a TypeScript class for React without changing the animation behaviour.
+ * Adapted from the MIT-licensed Animated ASCII Portrait project:
+ * https://github.com/aiwithaarzoo/animated-ASCII-portrait
+ * The pranjal-samaiya fork was also used as an intermediate reference:
+ * https://github.com/pranjal-samaiya/animated-ASCII-portrait
+ * Refactored into a TypeScript class for React; upstream attribution and MIT
+ * license terms are retained in THIRD_PARTY_NOTICES.md.
  */
 import {
   BG_RAMP,
@@ -81,6 +84,7 @@ export class AsciiEngine {
   private raf = 0;
   private lastNow = 0;
   private heldTime = 0;
+  private previousDrawTime = 0;
 
   private mouse = { x: 0, y: 0, sx: 0, sy: 0, active: false, presence: 0 };
   private gaze = { x: 0, y: 0 };
@@ -122,6 +126,11 @@ export class AsciiEngine {
 
   replay() {
     this.startTime = performance.now();
+    this.heldTime = 0;
+    this.previousDrawTime = 0;
+    this.ripples = [];
+    this.gaze = { x: 0, y: 0 };
+    this.lastNow = 0;
   }
 
   pause() {
@@ -141,6 +150,8 @@ export class AsciiEngine {
     this.image = image;
     if (settings) this.settings = settings;
     this.startTime = performance.now();
+    this.heldTime = 0;
+    this.previousDrawTime = 0;
     this.build();
     if (!this.raf) {
       this.lastNow = performance.now();
@@ -535,11 +546,16 @@ export class AsciiEngine {
 
   /** 0 = open, 1 = closed. Blinks every few seconds, sometimes twice. */
   private blinkAmount(t: number) {
-    const period = 4.2;
+    // A slightly irregular blink rhythm feels more human than a fixed metronome.
+    const period = 4.15;
     const n = Math.floor(t / period);
-    const local = t - n * period - hash(n, 3) * 1.5;
-    const one = (x: number) => (x > 0 && x < 0.22 ? Math.sin((x / 0.22) * Math.PI) : 0);
-    return Math.max(one(local), hash(n, 9) > 0.7 ? one(local - 0.3) : 0);
+    const phase = hash(n, 3) * 1.05;
+    const local = t - n * period - phase;
+    const duration = 0.16 + hash(n, 11) * 0.075;
+    const blink = (x: number) =>
+      x > 0 && x < duration ? Math.pow(Math.sin((x / duration) * Math.PI), 0.82) : 0;
+    const doubleBlink = hash(n, 9) > 0.76 ? blink(local - (0.25 + hash(n, 12) * 0.08)) * 0.82 : 0;
+    return Math.max(blink(local), doubleBlink);
   }
 
   private frame = (now: number) => {
@@ -557,6 +573,9 @@ export class AsciiEngine {
 
   private draw(now: number, t: number) {
     const ctx = this.ctx;
+    const deltaSeconds = this.previousDrawTime ? Math.min((now - this.previousDrawTime) / 1000, 0.05) : 1 / 60;
+    this.previousDrawTime = now;
+    const gazeEase = 1 - Math.exp(-deltaSeconds * 10);
     const W = window.innerWidth;
     const H = window.innerHeight;
     const motion = this.calib && !this.calib.done ? 0 : this.reduced ? 0.2 : 1;
@@ -594,7 +613,8 @@ export class AsciiEngine {
       (1 + motion * 0.05 * smooth(REVEAL_SECONDS, REVEAL_SECONDS + 5, t) * (0.5 - 0.5 * Math.cos(t * 0.14)));
     const driftX = Math.sin(t * 0.21) * 8 * motion;
     const driftY = Math.cos(t * 0.17) * 5 * motion;
-    const breathe = Math.sin(t * 1.25) * motion;
+    // Layered low-amplitude rhythms avoid a mechanical, perfectly even breath.
+    const breathe = (Math.sin(t * 1.18) * 0.78 + Math.sin(t * 0.59 + 0.7) * 0.22) * motion;
     ctx.save();
     ctx.translate(fx + driftX, fy + driftY);
     ctx.scale(zoom, zoom);
@@ -619,12 +639,16 @@ export class AsciiEngine {
     // Eyes follow the cursor (or wander when idle).
     const eyeMidX = this.offsetX + (this.eyes.length ? this.eyes.reduce((s, e) => s + e.cx, 0) / this.eyes.length : 0) * this.cellW;
     const eyeMidY = this.offsetY + (this.eyes.length ? this.eyes[0].cy : 0) * this.cellH;
-    const wanderX = Math.sin(t * 0.4) * 0.4;
-    const wanderY = Math.sin(t * 0.3) * 0.2;
-    const targetX = wanderX + (clamp((mx - eyeMidX) / 300, -1, 1) - wanderX) * pres;
-    const targetY = wanderY + (clamp((my - eyeMidY) / 300, -1, 1) - wanderY) * pres;
-    this.gaze.x += (targetX - this.gaze.x) * 0.08;
-    this.gaze.y += (targetY - this.gaze.y) * 0.08;
+    // Tiny idle saccades keep the eyes from appearing frozen when nobody is
+    // interacting; pointer tracking takes over smoothly when the cursor moves.
+    const wanderX = Math.sin(t * 0.37) * 0.22 + Math.sin(t * 0.91 + 1.4) * 0.07;
+    const wanderY = Math.sin(t * 0.29 + 0.8) * 0.12;
+    const pointerX = clamp((mx - eyeMidX) / 260, -0.78, 0.78);
+    const pointerY = clamp((my - eyeMidY) / 260, -0.58, 0.58);
+    const targetX = wanderX + (pointerX - wanderX) * pres;
+    const targetY = wanderY + (pointerY - wanderY) * pres;
+    this.gaze.x += (targetX - this.gaze.x) * gazeEase;
+    this.gaze.y += (targetY - this.gaze.y) * gazeEase;
     const blink = this.blinkAmount(t);
     const wind = this.settings.wind || { x: 1, y: 0 };
     const chestX = this.offsetX + this.cols * this.cellW * 0.5;
@@ -665,10 +689,15 @@ export class AsciiEngine {
         const wgt = cell.hair * motion * (cell.sAmp ?? 0);
         const sp = cell.sSpeed ?? 1;
         const ph = cell.sPhase ?? 0;
-        const gust = Math.pow(0.5 + 0.5 * Math.sin(t * sp + ph - cell.r * 0.09), 2);
-        const flutter = Math.sin(t * sp * 3.1 + cell.r * 0.35 + ph * 2) * 0.25;
-        x += (wind.x * gust * 2.4 + flutter) * wgt * this.cellW;
-        y += wind.y * gust * 2.4 * wgt * this.cellH * 0.6;
+        const strand = cell.strand ?? 0;
+        const rowPhase = cell.r * 0.075;
+        const gust = Math.pow(0.5 + 0.5 * Math.sin(t * sp + ph - rowPhase), 2);
+        const travellingWave = Math.sin(t * sp * 1.65 - rowPhase * 2.2 + strand * 0.17);
+        const fineFlutter = Math.sin(t * sp * 4.2 + cell.r * 0.31 + ph * 2) * 0.12;
+        const tipWeight = smooth(0.05, 0.95, cell.hair);
+        const sway = gust * 1.9 + travellingWave * 0.48 + fineFlutter;
+        x += (wind.x * sway + fineFlutter) * wgt * tipWeight * this.cellW;
+        y += (wind.y * gust * 1.8 + travellingWave * 0.16) * wgt * tipWeight * this.cellH * 0.55;
       }
 
       if (cell.finger !== undefined && p >= 1) {
@@ -887,7 +916,30 @@ export class AsciiEngine {
 
   calibClick(x: number, y: number): string {
     if (!this.calib) return '';
+
+    // Only accept calibration points inside the visible portrait. This avoids
+    // accidentally storing coordinates from the surrounding empty canvas.
+    const photoRight = this.offsetX + this.cols * this.cellW;
+    const photoBottom = this.offsetY + this.rows * this.cellH;
+    if (x < this.offsetX || x > photoRight || y < this.offsetY || y > photoBottom) {
+      return 'Please click on the portrait itself.';
+    }
+
     const pt = this.screenToPhoto(x, y);
+    const currentStep = this.calib.pts.length;
+    if (currentStep === 1) {
+      const [leftX, leftY] = this.calib.pts[0];
+      if (pt[0] <= leftX || Math.abs(pt[0] - leftX) < 0.015 || Math.abs(pt[1] - leftY) > 0.12) {
+        return 'Please click the RIGHT eye, level with and to the right of the LEFT eye.';
+      }
+    }
+    if (currentStep === 2) {
+      const eyeY = (this.calib.pts[0][1] + this.calib.pts[1][1]) / 2;
+      if (pt[1] <= eyeY + 0.04) {
+        return 'Please click the bottom of the chin, below the eyes.';
+      }
+    }
+
     this.calib.pts.push(pt);
     this.calib.step = this.calib.pts.length;
     if (this.calib.pts.length < 3) return `Click ${this.calibStepLabel()}`;
