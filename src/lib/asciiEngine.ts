@@ -596,9 +596,9 @@ export class AsciiEngine {
       return;
     }
 
-    this.mouse.sx += (this.mouse.x - this.mouse.sx) * 0.14;
-    this.mouse.sy += (this.mouse.y - this.mouse.sy) * 0.14;
-    this.mouse.presence += ((this.mouse.active ? 1 : 0) - this.mouse.presence) * 0.06;
+    this.mouse.sx += (this.mouse.x - this.mouse.sx) * 0.24;
+    this.mouse.sy += (this.mouse.y - this.mouse.sy) * 0.24;
+    this.mouse.presence += ((this.mouse.active ? 1 : 0) - this.mouse.presence) * 0.14;
 
     this.drawBackdrop(t, motion);
 
@@ -931,14 +931,16 @@ export class AsciiEngine {
   // ---------- interaction ----------
   setMouse(x: number, y: number) {
     const now = this.heldTime / 1000;
-    if (!this.mouse.active && this.mouse.presence < 0.05) {
+    if (!this.mouse.active) {
+      // Re-entering the scene starts at the real pointer location instead of
+      // easing from a stale position left behind by the previous visit.
       this.mouse.sx = x;
       this.mouse.sy = y;
       this.lastTrail = { x, y, t: now };
     } else {
       const travelled = Math.hypot(x - this.lastTrail.x, y - this.lastTrail.y);
       // Leave a restrained sequence of expanding rings as the pointer moves.
-      if (travelled > 34 && now - this.lastTrail.t > 0.13) {
+      if (travelled > 18 && now - this.lastTrail.t > 0.07) {
         this.ripples.push({ x, y, t: now, strength: 0.34 });
         if (this.ripples.length > 9) this.ripples.shift();
         this.lastTrail = { x, y, t: now };
