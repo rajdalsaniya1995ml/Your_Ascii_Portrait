@@ -795,6 +795,36 @@ export class AsciiEngine {
       ctx.restore();
     }
 
+    // A restrained champagne light sweep travels across the portrait as the
+    // characters resolve. It adds a clear cinematic reveal without obscuring
+    // the ASCII detail or changing the underlying character animation.
+    const revealSweepProgress = smooth(0.55, REVEAL_SECONDS + 0.85, t);
+    if (revealSweepProgress > 0 && revealSweepProgress < 1) {
+      const portraitW = this.cols * this.cellW;
+      const portraitH = this.rows * this.cellH;
+      const sweepX = this.offsetX - portraitW * 0.22 + revealSweepProgress * portraitW * 1.44;
+      const bandW = Math.max(42, portraitW * 0.13);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.offsetX, this.offsetY, portraitW, portraitH);
+      ctx.clip();
+      ctx.globalCompositeOperation = 'screen';
+      const sweep = ctx.createLinearGradient(
+        sweepX - bandW,
+        this.offsetY,
+        sweepX + bandW,
+        this.offsetY + portraitH * 0.12,
+      );
+      sweep.addColorStop(0, 'rgba(221,193,133,0)');
+      sweep.addColorStop(0.42, 'rgba(221,193,133,0.018)');
+      sweep.addColorStop(0.5, 'rgba(255,238,199,0.13)');
+      sweep.addColorStop(0.58, 'rgba(221,193,133,0.025)');
+      sweep.addColorStop(1, 'rgba(221,193,133,0)');
+      ctx.fillStyle = sweep;
+      ctx.fillRect(this.offsetX, this.offsetY, portraitW, portraitH);
+      ctx.restore();
+    }
+
     if (this.debug) {
       ctx.globalAlpha = 0.4;
       ctx.drawImage(this.image!, this.offsetX, this.offsetY, this.cols * this.cellW, this.rows * this.cellH);
