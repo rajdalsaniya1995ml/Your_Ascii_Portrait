@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import Welcome from './components/Welcome';
-import Message from './components/Message';
 import PortraitView from './components/PortraitView';
 import EndNote from './components/EndNote';
 import { PortraitSettings } from './lib/asciiTypes';
@@ -23,7 +21,7 @@ function loadPortraitSettings(): PortraitSettings {
   }
 }
 
-type Scene = 'welcome' | 'message' | 'portrait' | 'end';
+
 
 /**
  * Flow: welcome -> message -> her living ASCII portrait.
@@ -31,16 +29,12 @@ type Scene = 'welcome' | 'message' | 'portrait' | 'end';
  * folder / repo root when deploying) and is drawn straight onto the canvas.
  */
 export default function App() {
-  const [scene, setScene] = useState<Scene>('welcome');
   // Keep a successful eye/face calibration across reloads on this device.
   const [settings] = useState<PortraitSettings>(loadPortraitSettings);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
-      {scene === 'welcome' && <Welcome onOpen={() => setScene('message')} />}
-      {scene === 'message' && <Message onContinue={() => setScene('portrait')} />}
-      {scene === 'portrait' && <PortraitView initialSettings={settings} onFinish={() => setScene('end')} />}
-      {scene === 'end' && <EndNote onReplay={() => setScene('portrait')} />}
+      <PortraitView initialSettings={settings} />
     </div>
   );
 }
