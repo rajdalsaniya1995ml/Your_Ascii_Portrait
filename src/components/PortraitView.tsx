@@ -7,7 +7,6 @@ import {
   Minimize,
   Palette,
   Download,
-  Crosshair,
   X,
   Film,
 } from 'lucide-react';
@@ -248,17 +247,6 @@ export default function PortraitView({ initialSettings }: Props) {
          <p className="font-serif text-base leading-relaxed tracking-[0.12em] text-champagne-100/80 xl:text-lg">
           Best person<br />I met in 2026
         </p>
-      </div>
-
-      {/* calibrate entry */}
-      <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:right-6 sm:top-6">
-        <button
-          type="button"
-          onClick={startCalib}
-          className="pointer-events-auto flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-neutral-300 backdrop-blur transition hover:border-champagne-300/40 hover:text-champagne-100 sm:px-4 sm:text-[11px] sm:tracking-[0.2em]"
-        >
-          <Crosshair size={13} /> Calibrate eyes
-        </button>
       </div>
 
       {/* bottom controls */}
