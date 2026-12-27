@@ -31,10 +31,9 @@ const PALETTES: { id: PaletteId; label: string }[] = [
 
 interface Props {
   initialSettings: PortraitSettings;
-  onFinish: () => void;
 }
 
-export default function PortraitView({ initialSettings, onFinish }: Props) {
+export default function PortraitView({ initialSettings }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<AsciiEngine | null>(null);
@@ -239,18 +238,7 @@ export default function PortraitView({ initialSettings, onFinish }: Props) {
         onPointerDown={pointerDown}
       />
 
-    {/* quiet closing action */}
-      <div className="absolute left-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:left-6 sm:top-6">
-        <button
-          type="button"
-          onClick={onFinish}
-          className="min-h-10 rounded-full border border-white/10 bg-black/55 px-4 py-2 font-serif text-sm italic text-champagne-200/90 backdrop-blur transition hover:border-champagne-300/40 hover:text-champagne-100"
-        >
-          Finish
-        </button>
-      </div>
-
-     {/* calibrate entry */}
+      {/* calibrate entry */}
       <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:right-6 sm:top-6">
         <button
           type="button"
@@ -259,6 +247,13 @@ export default function PortraitView({ initialSettings, onFinish }: Props) {
         >
           <Crosshair size={13} /> Calibrate eyes
         </button>
+      </div>
+
+      {/* understated thank-you note */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[4.5rem] z-10 flex justify-center px-5 sm:bottom-24">
+        <p className="max-w-md text-center font-serif text-sm italic leading-relaxed text-champagne-100/75 sm:text-base">
+          Thank you for being a part of my 2026. I'm glad our paths crossed. ✨
+        </p>
       </div>
 
       {/* bottom controls */}
