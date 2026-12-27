@@ -238,10 +238,15 @@ export default function PortraitView({ initialSettings }: Props) {
         onPointerDown={pointerDown}
       />
 
-      {/* small heading above the portrait */}
-      <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-16 text-center">
-        <p className="font-serif text-[11px] tracking-[0.12em] text-champagne-100/75 sm:text-xs">
+     {/* Responsive heading: side caption on desktop, above portrait on phones */}
+      <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-5 text-center lg:hidden">
+        <p className="font-serif text-[10px] tracking-[0.1em] text-champagne-100/75 sm:text-xs">
           Best person I met in 2026
+        </p>
+      </div>
+      <div className="pointer-events-none absolute right-[3.5%] top-1/2 z-[5] hidden w-[21%] -translate-y-1/2 text-center lg:block">
+        <p className="font-serif text-xs leading-relaxed tracking-[0.12em] text-champagne-100/75 xl:text-sm">
+          Best person<br />I met in 2026
         </p>
       </div>
 
