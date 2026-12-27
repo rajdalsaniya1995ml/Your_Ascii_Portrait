@@ -250,8 +250,8 @@ export default function PortraitView({ initialSettings }: Props) {
       </div>
 
       {/* understated thank-you note */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[4.5rem] z-10 flex justify-center px-5 sm:bottom-24">
-        <p className="max-w-md text-center font-serif text-sm italic leading-relaxed text-champagne-100/75 sm:text-base">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[4.25rem] z-10 flex justify-center px-5 sm:bottom-[5.5rem]">
+        <p className="max-w-md text-center font-serif text-xs italic leading-relaxed text-champagne-100/75 sm:text-sm">
           Thank you for being a part of my 2026. I'm glad our paths crossed. ✨
         </p>
       </div>
