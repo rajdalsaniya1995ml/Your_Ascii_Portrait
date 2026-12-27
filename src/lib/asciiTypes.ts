@@ -58,10 +58,9 @@ export interface Cell {
   core?: boolean;
 }
 
-// The portrait is intentionally drawn only with letters from her name: URVI.
-export const RAMP = '   UURRVVII';
-export const BG_RAMP = ' UVRI';
-export const SCRAMBLE = 'URVI';
+export const RAMP = ' .:-~=+*?!7%8@0';
+export const BG_RAMP = ' .,:;~-';
+export const SCRAMBLE = '!<>-_\\/[]{}=+*^?#%@$&01';
 export const FONT = "'Courier New', ui-monospace, Menlo, monospace";
 export const CHAR_ASPECT = 0.6;
 export const CHAR_SIZE = 9.5;
