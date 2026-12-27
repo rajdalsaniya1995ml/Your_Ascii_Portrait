@@ -249,13 +249,6 @@ export default function PortraitView({ initialSettings }: Props) {
         </button>
       </div>
 
-      {/* understated thank-you note */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-[4.25rem] z-10 flex justify-center px-5 sm:bottom-[5.5rem]">
-        <p className="max-w-md text-center font-serif text-xs italic leading-relaxed text-champagne-100/75 sm:text-sm">
-          Thank you for being a part of my 2026. I'm glad our paths crossed. ✨
-        </p>
-      </div>
-
       {/* bottom controls */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center px-2 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:p-6">
         <div className="pointer-events-auto flex max-w-[calc(100vw-1rem)] items-center justify-center gap-0.5 rounded-full border border-white/10 bg-black/60 p-1 backdrop-blur-md sm:gap-1.5 sm:p-1.5">
