@@ -183,17 +183,23 @@ export class AsciiEngine {
 
     const imgAspect = image.width / image.height;
 
-    // Original full-viewport portrait sizing.
-    const portraitH =
-      W >= H
-        ? H * (imgAspect > 1 ? 1.0 : 1.1)
-        : Math.min(H * 0.9, (W * 0.96) / imgAspect);
+    // Keep a clear caption column beside the portrait on desktop.
+    // On phones, use a slightly smaller portrait to leave room for the heading.
+    const desktopSideCaption = W >= 900 && W > H;
+    const portraitAreaW = desktopSideCaption ? W * 0.76 : W;
+    const portraitH = desktopSideCaption
+      ? Math.min(H * 0.9, (portraitAreaW * 0.94) / imgAspect)
+      : W > H
+        ? Math.min(H * 0.88, (W * 0.9) / imgAspect)
+        : Math.min(H * 0.82, (W * 0.92) / imgAspect);
 
     this.rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 130);
     this.cols = Math.round((this.rows * imgAspect) / CHAR_ASPECT);
     this.cellH = portraitH / this.rows;
     this.cellW = this.cellH * CHAR_ASPECT;
-    this.offsetX = this.stage.x + (this.stage.w - this.cols * this.cellW) / 2;
+    this.offsetX = desktopSideCaption
+      ? (portraitAreaW - this.cols * this.cellW) / 2
+      : this.stage.x + (this.stage.w - this.cols * this.cellW) / 2;
     this.offsetY = Math.max(0, (H - portraitH) / 2);
     this.mouseRadius = Math.max(100, this.stage.h * 0.16);
 
