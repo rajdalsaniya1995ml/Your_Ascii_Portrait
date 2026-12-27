@@ -238,6 +238,13 @@ export default function PortraitView({ initialSettings }: Props) {
         onPointerDown={pointerDown}
       />
 
+      {/* small heading above the portrait */}
+      <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-16 text-center">
+        <p className="font-serif text-[11px] tracking-[0.12em] text-champagne-100/75 sm:text-xs">
+          Best person I met in 2026
+        </p>
+      </div>
+
       {/* calibrate entry */}
       <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 sm:right-6 sm:top-6">
         <button
