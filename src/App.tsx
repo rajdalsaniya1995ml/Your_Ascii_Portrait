@@ -2,11 +2,16 @@ import { useState } from 'react';
 import PortraitView from './components/PortraitView';
 import { PortraitSettings } from './lib/asciiTypes';
 
-const CALIBRATION_KEY = 'your-ascii-portrait:calibration:v1';
+const CALIBRATION_KEY = 'your-ascii-portrait:calibration:v2';
 
 function loadPortraitSettings(): PortraitSettings {
   const defaults: PortraitSettings = {
-    face: { x: 0.5, y: 0.42, w: 0.18, h: 0.28 },
+    // Calibrated to public/portrait.jpg: screen-left eye, screen-right eye, and chin.
+    eyes: [
+      { x: 0.524, y: 0.303, w: 0.08, h: 0.026 },
+      { x: 0.701, y: 0.342, w: 0.08, h: 0.026 },
+    ],
+    face: { x: 0.613, y: 0.368, w: 0.177, h: 0.152 },
     wind: { x: 1, y: -0.2 },
   };
 
