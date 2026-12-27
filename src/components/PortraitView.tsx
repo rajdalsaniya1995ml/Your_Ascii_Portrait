@@ -238,16 +238,17 @@ export default function PortraitView({ initialSettings }: Props) {
       />
 
      {/* Responsive heading: side caption on desktop, above portrait on phones */}
-      <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-5 text-center lg:hidden">
-        <p className="font-serif text-xs tracking-[0.1em] text-champagne-100/80 sm:text-sm">
-          Best person I met in 2026
-        </p>
-      </div>
-      <div className="pointer-events-none absolute right-[3.5%] top-1/2 z-[5] hidden w-[21%] -translate-y-1/2 text-center lg:block">
-         <p className="font-serif text-base leading-relaxed tracking-[0.12em] text-champagne-100/80 xl:text-lg">
-          Best person<br />I met in 2026
-        </p>
-      </div>
+    <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-5 text-center lg:hidden">
+  <p className="font-serif text-sm tracking-[0.1em] text-champagne-100/80 sm:text-base">
+    Best person I met in 2026
+  </p>
+</div>
+
+<div className="pointer-events-none absolute right-[3.5%] top-1/2 z-[5] hidden w-[21%] -translate-y-1/2 text-center lg:block">
+  <p className="font-serif text-lg leading-relaxed tracking-[0.12em] text-champagne-100/80 xl:text-xl">
+    Best person<br />I met in 2026
+  </p>
+</div>
 
       {/* bottom controls */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center px-2 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:p-6">
