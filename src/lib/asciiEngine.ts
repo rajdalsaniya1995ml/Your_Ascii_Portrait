@@ -183,22 +183,18 @@ export class AsciiEngine {
 
     const imgAspect = image.width / image.height;
 
-    // Reserve dedicated space for the thank-you note and bottom controls.
-    // The ASCII portrait is sized to the remaining content area on both
-    // desktop and mobile, instead of filling the entire viewport.
-    const topReserve = Math.max(52, H * 0.06);
-    const bottomReserve = Math.max(142, H * 0.17);
-    const contentHeight = Math.max(240, H - topReserve - bottomReserve);
-    const maxPortraitHeight = contentHeight * 0.9;
-    const maxPortraitWidth = W * 0.9;
-    const portraitH = Math.min(maxPortraitHeight, maxPortraitWidth / imgAspect);
+    // Original full-viewport portrait sizing.
+    const portraitH =
+      W >= H
+        ? H * (imgAspect > 1 ? 1.0 : 1.1)
+        : Math.min(H * 0.9, (W * 0.96) / imgAspect);
 
     this.rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 130);
     this.cols = Math.round((this.rows * imgAspect) / CHAR_ASPECT);
     this.cellH = portraitH / this.rows;
     this.cellW = this.cellH * CHAR_ASPECT;
     this.offsetX = this.stage.x + (this.stage.w - this.cols * this.cellW) / 2;
-    this.offsetY = topReserve + (contentHeight - portraitH) / 2;
+    this.offsetY = Math.max(0, (H - portraitH) / 2);
     this.mouseRadius = Math.max(100, this.stage.h * 0.16);
 
     // Shrink the photo to one pixel per character and read the pixels.
