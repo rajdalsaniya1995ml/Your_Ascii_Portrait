@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import PortraitView from './components/PortraitView';
-import EndNote from './components/EndNote';
 import { PortraitSettings } from './lib/asciiTypes';
 
 const CALIBRATION_KEY = 'your-ascii-portrait:calibration:v1';
@@ -24,7 +23,7 @@ function loadPortraitSettings(): PortraitSettings {
 
 
 /**
- * Flow: welcome -> message -> her living ASCII portrait.
+ * The app opens directly on the living ASCII portrait.
  * Her photo lives at /portrait.jpg (add or replace it in the project's public
  * folder / repo root when deploying) and is drawn straight onto the canvas.
  */
