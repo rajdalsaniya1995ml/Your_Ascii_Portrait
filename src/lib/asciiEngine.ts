@@ -480,10 +480,10 @@ export class AsciiEngine {
         const cxy = sxy / m - mx * my;
         const angle = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
         const spread = Math.sqrt((cxx - cyy) ** 2 + 4 * cxy * cxy) / (cxx + cyy + 1e-6);
-        let ch = '~';
+        let ch = 'U';
         if (spread > 0.35) {
           const a = ((angle % Math.PI) + Math.PI) % Math.PI;
-          ch = a < Math.PI / 8 || a > (7 * Math.PI) / 8 ? '-' : a < (3 * Math.PI) / 8 ? '\\' : a < (5 * Math.PI) / 8 ? '|' : '/';
+          ch = a < Math.PI / 8 || a > (7 * Math.PI) / 8 ? 'I' : a < (3 * Math.PI) / 8 ? 'R' : a < (5 * Math.PI) / 8 ? 'V' : 'U';
         }
         const strand = Math.floor((c + Math.sin(r * 0.08) * 2.5) / 1.5);
         this.cells.push({
@@ -715,10 +715,10 @@ export class AsciiEngine {
 
       if (cell.finger !== undefined && p >= 1) {
         if (cell.crease) {
-          ch = ':';
+          ch = 'I';
           alpha *= 0.5;
         } else {
-          if (cell.core) ch = '@';
+          if (cell.core) ch = 'V';
           const wave = (t * 0.7 - cell.finger * 0.18) % 2.5;
           const glint = 1 - Math.abs(wave * 1.6 - (cell.along ?? 0)) * 4;
           glow = Math.max(glow, cell.core ? 0.25 : 0.1, glint > 0 ? glint * 0.9 : 0);
@@ -737,7 +737,7 @@ export class AsciiEngine {
           ch = cell.eye.lid.ch;
           color = cell.eye.lid.color;
         } else if (cell.eye.v < lidLine + 0.35 && blink > 0.05) {
-          ch = '-';
+          ch = 'I';
           color = '#2a2a2a';
         }
       }
