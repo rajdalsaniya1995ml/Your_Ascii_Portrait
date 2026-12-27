@@ -92,12 +92,7 @@ export class AsciiEngine {
   private gaze = { x: 0, y: 0 };
   private ripples: { x: number; y: number; t: number; strength: number }[] = [];
   private lastTrail = { x: 0, y: 0, t: -10 }; 
-  private dust: Mote[] = Array.from({ length: 90 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    s: 0.2 + Math.random() * 0.8,
-    p: Math.random() * 6.28,
-  }));
+  private dust: Mote[] = [];
   private bloom = document.createElement('canvas');
   private bctx = this.bloom.getContext('2d')!;
 
@@ -171,9 +166,10 @@ export class AsciiEngine {
   build() {
     const image = this.image;
     if (!image) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const W = window.innerWidth;
     const H = viewportHeight();
+    const isPhone = W < 640;
+    const dpr = Math.min(window.devicePixelRatio || 1, isPhone ? 1.5 : 2);
     this.canvas.width = W * dpr;
     this.canvas.height = H * dpr;
     this.canvas.style.width = `${W}px`;
@@ -191,9 +187,10 @@ export class AsciiEngine {
       ? Math.min(H * 0.9, (portraitAreaW * 0.94) / imgAspect)
       : W > H
         ? Math.min(H * 0.88, (W * 0.9) / imgAspect)
-        : Math.min(H * 0.82, (W * 0.92) / imgAspect);
+        : Math.min(H * (isPhone ? 0.86 : 0.82), (W * (isPhone ? 0.94 : 0.92)) / imgAspect);
 
-    this.rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 130);
+    const characterSize = isPhone ? 11 : W < 900 ? 10.25 : CHAR_SIZE;
+    this.rows = clamp(Math.round(portraitH / characterSize), isPhone ? 42 : 40, 130);
     this.cols = Math.round((this.rows * imgAspect) / CHAR_ASPECT);
     this.cellH = portraitH / this.rows;
     this.cellW = this.cellH * CHAR_ASPECT;
@@ -202,6 +199,15 @@ export class AsciiEngine {
       : this.stage.x + (this.stage.w - this.cols * this.cellW) / 2;
     this.offsetY = Math.max(0, (H - portraitH) / 2);
     this.mouseRadius = Math.max(100, this.stage.h * 0.16);
+    const dustCount = isPhone ? 34 : W < 900 ? 55 : 90;
+    if (this.dust.length !== dustCount) {
+      this.dust = Array.from({ length: dustCount }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        s: 0.2 + Math.random() * 0.8,
+        p: Math.random() * 6.28,
+      }));
+    }
 
     // Shrink the photo to one pixel per character and read the pixels.
     const off = document.createElement('canvas');
