@@ -240,7 +240,7 @@ export default function PortraitView({ initialSettings }: Props) {
 
      {/* Responsive heading: side caption on desktop, above portrait on phones */}
       <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-5 text-center lg:hidden">
-        <p className="font-serif text-[10px] tracking-[0.1em] text-champagne-100/75 sm:text-xs">
+        <p className="font-serif text-xs tracking-[0.1em] text-champagne-100/80 sm:text-sm">
           Best person I met in 2026
         </p>
       </div>
