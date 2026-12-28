@@ -233,13 +233,13 @@ export default function PortraitView({ initialSettings }: Props) {
 
      {/* Responsive heading: side caption on desktop, above portrait on phones */}
     <div className="pointer-events-none absolute inset-x-0 top-[calc(env(safe-area-inset-top)+0.9rem)] z-[5] flex justify-center px-5 text-center lg:hidden">
-  <p className="font-serif text-sm tracking-[0.1em] text-champagne-100/80 sm:text-base">
+  <p className="font-serif text-lg font-medium tracking-[0.11em] text-champagne-100 drop-shadow-[0_0_18px_rgba(221,193,133,0.28)] sm:text-xl">
     Best person I met in 2026
   </p>
 </div>
 
 <div className="pointer-events-none absolute right-[3.5%] top-1/2 z-[5] hidden w-[21%] -translate-y-1/2 text-center lg:block">
-  <p className="font-serif text-lg leading-relaxed tracking-[0.12em] text-champagne-100/80 xl:text-xl">
+  <p className="font-serif text-2xl font-medium leading-relaxed tracking-[0.13em] text-champagne-100 drop-shadow-[0_0_22px_rgba(221,193,133,0.3)] xl:text-3xl">
     Best person<br />I met in 2026
   </p>
 </div>
