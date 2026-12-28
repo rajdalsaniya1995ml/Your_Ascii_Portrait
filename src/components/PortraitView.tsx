@@ -145,12 +145,6 @@ export default function PortraitView({ initialSettings }: Props) {
     engine.click(x, y);
   };
 
-  const startCalib = () => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    engine.beginCalibration();
-    setCalib({ active: true, step: 0, message: `Click ${engine.calibStepLabel()}` });
-  };
   const cancelCalib = () => {
     engineRef.current?.cancelCalibration();
     setCalib(null);

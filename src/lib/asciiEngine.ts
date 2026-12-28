@@ -87,6 +87,7 @@ export class AsciiEngine {
   private lastNow = 0;
   private heldTime = 0;
   private previousDrawTime = 0;
+  private isPhone = false;
 
   private mouse = { x: 0, y: 0, sx: 0, sy: 0, active: false, presence: 0 };
   private gaze = { x: 0, y: 0 };
@@ -169,6 +170,7 @@ export class AsciiEngine {
     const W = window.innerWidth;
     const H = viewportHeight();
     const isPhone = W < 640;
+    this.isPhone = isPhone;
     const dpr = Math.min(window.devicePixelRatio || 1, isPhone ? 1.5 : 2);
     this.canvas.width = W * dpr;
     this.canvas.height = H * dpr;
@@ -189,8 +191,9 @@ export class AsciiEngine {
         ? Math.min(H * 0.88, (W * 0.9) / imgAspect)
         : Math.min(H * (isPhone ? 0.86 : 0.82), (W * (isPhone ? 0.94 : 0.92)) / imgAspect);
 
-    const characterSize = isPhone ? 11 : W < 900 ? 10.25 : CHAR_SIZE;
-    this.rows = clamp(Math.round(portraitH / characterSize), isPhone ? 42 : 40, 130);
+    // Phones get a finer grid so eyes, brows and lips remain recognizable.
+    const characterSize = isPhone ? 9.75 : W < 900 ? 10.25 : CHAR_SIZE;
+    this.rows = clamp(Math.round(portraitH / characterSize), isPhone ? 50 : 40, 130);
     this.cols = Math.round((this.rows * imgAspect) / CHAR_ASPECT);
     this.cellH = portraitH / this.rows;
     this.cellW = this.cellH * CHAR_ASPECT;
@@ -298,7 +301,7 @@ export class AsciiEngine {
         const base = lumAt(c, r);
         const detail = base - localMean(c, r);
         const inHand = hand && pointInPoly(c / cols, r / rows, hand as [number, number][]);
-        const lum = clamp(base + detail * 1.6, 0, 1);
+        const lum = clamp(base + detail * (isPhone ? 2.2 : 1.6), 0, 1);
 
         const cell: Cell = { c, r, R, G, B, lum, hair: 0, body: r / rows, delay: 0, seed: 0, fade: 1, ink: 0, ch: ' ', color: '#fff' };
         const fd = Math.hypot((c - fcx) / (face.w * cols), (r - fcy) / (face.h * rows));
@@ -629,7 +632,10 @@ export class AsciiEngine {
     const intro = easeOut(t / (REVEAL_SECONDS + 1.6));
     const fx = this.offsetX + face.x * this.cols * this.cellW;
     const fy = this.offsetY + (eyeY + (face.y - eyeY) * intro) * this.rows * this.cellH;
+    // Keep a modest face-centered crop on phones after the reveal settles.
+    const mobileFaceZoom = this.isPhone ? 1.16 : 1;
     const zoom =
+      mobileFaceZoom *
       (1 + (1 - intro) * 0.9 * motion) *
       (1 + motion * 0.05 * smooth(REVEAL_SECONDS, REVEAL_SECONDS + 5, t) * (0.5 - 0.5 * Math.cos(t * 0.14)));
     const driftX = Math.sin(t * 0.21) * 8 * motion;
@@ -914,8 +920,8 @@ export class AsciiEngine {
     this.bctx.drawImage(this.canvas, 0, 0, this.bloom.width, this.bloom.height);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.6;
-    ctx.filter = 'blur(5px)';
+    ctx.globalAlpha = this.isPhone ? 0.42 : 0.6;
+    ctx.filter = this.isPhone ? 'blur(3px)' : 'blur(5px)';
     ctx.drawImage(this.bloom, 0, 0, W, H);
     ctx.restore();
   }
@@ -933,7 +939,7 @@ export class AsciiEngine {
 
     if (this.grain) {
       ctx.save();
-      ctx.globalAlpha = 0.05;
+      ctx.globalAlpha = this.isPhone ? 0.035 : 0.05;
       ctx.globalCompositeOperation = 'overlay';
       ctx.translate(Math.random() * 160, Math.random() * 160);
       ctx.fillStyle = this.grain;
